@@ -155,21 +155,6 @@ button.task-main:active { transform: scale(.98); }
 .add-form h2 { margin-bottom: 8px; }
 .add-btns { display: flex; gap: 8px; margin-top: 10px; }
 .add-btns .add-btn { flex: 1; }
-.box-pick { margin-top: 14px; }
-.box-pick-title { font-size: 13px; color: var(--muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.chip {
-  max-width: 100%;
-  min-height: 44px;
-  padding: 8px 16px;
-  border: 1px solid #434a55;
-  border-radius: 22px;
-  background: #2a2e35;
-  font-size: 15px;
-  font-weight: 700;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
 
 .bonus {
   margin-top: 16px;
@@ -181,6 +166,7 @@ button.task-main:active { transform: scale(.98); }
 .bonus-title { font-size: 22px; font-weight: 800; }
 .bonus-note { font-size: 14px; color: #c3d9d0; }
 
+.left-note { margin-top: 4px; font-size: 14px; color: var(--muted); }
 .left-item { padding: 12px 0 4px; }
 .left-item + .left-item { margin-top: 8px; border-top: 1px solid var(--line); }
 .left-name { font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
@@ -201,18 +187,6 @@ button.task-main:active { transform: scale(.98); }
 .next-goal { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .next-goal b { color: var(--text); font-weight: 800; }
 
-/* ===== あとで ===== */
-.box-list { list-style: none; margin-top: 16px; }
-.box-list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-.box-list li.empty { padding: 24px 0; color: var(--muted); font-size: 15px; }
-.box-name { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
-.box-list .add-btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
 .icon-btn {
   flex: none;
   width: 44px; height: 44px;

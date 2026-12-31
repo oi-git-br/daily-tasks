@@ -105,8 +105,8 @@ function mergeStates(local, remote, firstTime) {
   if (!firstTime) return out;
 
   const has = (list, x) => list.some((y) => y.name === x.name);
-  for (const d of L.daily) if (!has(out.daily, d) && !has(out.box, d)) (out.daily.length < MAX ? out.daily : out.box).push(d);
-  for (const key of ['box', 'leftovers']) for (const x of L[key]) if (!has(out[key], x)) out[key].push(x);
+  for (const d of L.daily) if (!has(out.daily, d)) (out.daily.length < MAX ? out.daily : out.leftovers).push(d);
+  for (const x of L.leftovers) if (!has(out.leftovers, x)) out.leftovers.push(x);
   for (const [k, d] of Object.entries(L.days)) {
     const day = out.days[k];
     if (day === d) continue;

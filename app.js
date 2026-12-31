@@ -32,8 +32,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /* =========================================================
    保存するもの
    daily     … 毎日やること [{id, name}]（3つまで）
-   box       … あとでやる箱 [{id, name}]
    leftovers … 前の日に残った「今日だけ」「おまけ」。どうするか選ぶまでここに置く
+               （2026-12-31 に無くした「あとでやる箱」の中身も、消さずにここへ移す）
    days      … { "2026-12-31": { items: [{id, name, kind, done, doneAt, moved}], cel: [] } }
                kind は daily（毎日）/ once（今日だけ）/ bonus（おまけ）
                cel はその日に出したお祝い（取り消して押し直しても、二重に出さないため）
@@ -48,11 +48,10 @@ function cleanItem(x) {
 const cleanItems = (list) => (Array.isArray(list) ? list.map(cleanItem).filter(Boolean) : []);
 
 function normalizeState(o) {
-  const s = { daily: [], box: [], leftovers: [], days: {}, totalSeen: 0, updatedAt: '', settings: { sound: true, vibrate: true } };
+  const s = { daily: [], leftovers: [], days: {}, totalSeen: 0, updatedAt: '', settings: { sound: true, vibrate: true } };
   if (!o || typeof o !== 'object') return s;
   s.daily = cleanItems(o.daily).slice(0, MAX);
-  s.box = cleanItems(o.box);
-  s.leftovers = cleanItems(o.leftovers);
+  s.leftovers = [...cleanItems(o.leftovers), ...cleanItems(o.box)];
   s.totalSeen = Math.max(0, Number(o.totalSeen) || 0);
   s.updatedAt = typeof o.updatedAt === 'string' ? o.updatedAt : '';
   for (const k of ['sound', 'vibrate']) if (o.settings && typeof o.settings[k] === 'boolean') s.settings[k] = o.settings[k];
@@ -174,7 +173,6 @@ function render() {
   const active = document.querySelector('.screen.active');
   if (!active) return;
   if (active.id === 'screen-home') renderHome();
-  if (active.id === 'screen-box') renderBox();
   if (active.id === 'screen-records') renderRecords();
   if (active.id === 'screen-settings') renderSettings();
 }
@@ -187,14 +185,9 @@ function taskHTML(it, justId) {
     return `<div class="${cls}"><div class="task-main" aria-label="${esc(it.name)} 完了">${inner}</div>` +
       `<button class="task-side" data-undo="${it.id}" aria-label="${esc(it.name)}の完了を取り消す">取り消す</button></div>`;
   }
-  const later = it.kind === 'daily' ? ''
-    : `<button class="task-side" data-later="${it.id}" aria-label="${esc(it.name)}をあとでやる箱に移す">あとで</button>`;
-  return `<div class="${cls}"><button class="task-main" data-done="${it.id}" aria-label="${esc(it.name)}を完了にする">${inner}</button>${later}</div>`;
-}
-function boxPickHTML() {
-  if (!state.box.length) return '';
-  return '<p class="box-pick-title">「あとでやる」から選ぶ</p><div class="chips">' +
-    state.box.map((x) => `<button type="button" class="chip" data-pick="${x.id}">${esc(x.name)}</button>`).join('') + '</div>';
+  const drop = it.kind === 'daily' ? ''
+    : `<button class="task-side" data-drop="${it.id}" aria-label="${esc(it.name)}をやめる">やめる</button>`;
+  return `<div class="${cls}"><button class="task-main" data-done="${it.id}" aria-label="${esc(it.name)}を完了にする">${inner}</button>${drop}</div>`;
 }
 function setHTML(el, html) {
   el.innerHTML = html;
@@ -221,14 +214,12 @@ function renderHome(justId) {
   $('add-form').hidden = !room || full;
   $('add-title').textContent = main.length ? `あと${MAX - main.length}つ足せます` : 'やることを1つ書いてください';
   $('add-daily').hidden = state.daily.length >= MAX;
-  setHTML($('add-box'), boxPickHTML());
 
   $('bonus').hidden = !full && extra.length === 0;
   document.querySelector('.bonus-title').textContent = full ? '今日は完了！' : 'おまけ';
   document.querySelector('.bonus-note').hidden = !full;
   $('bonus-list').innerHTML = extra.map((x) => taskHTML(x, justId)).join('');
   $('bonus-form').hidden = !full;
-  setHTML($('bonus-box'), full ? boxPickHTML() : '');
 
   renderLeftovers();
 
@@ -249,26 +240,12 @@ function renderHome(justId) {
 function renderLeftovers() {
   const kind = addKind();
   setHTML($('leftovers'), state.leftovers.length === 0 ? '' :
-    '<h2>前の日に残ったこと。どうしますか？</h2>' +
+    '<h2>残っていること。どうしますか？</h2>' +
+    (kind ? '' : '<p class="left-note">今日の分を全部終えると、おまけとして出せます。</p>') +
     state.leftovers.map((x) =>
       `<div class="left-item"><p class="left-name">${esc(x.name)}</p><div class="left-btns">` +
       (kind ? `<button class="go" data-left="today" data-id="${x.id}">今日やる</button>` : '') +
-      `<button data-left="box" data-id="${x.id}">あとで</button>` +
       `<button data-left="drop" data-id="${x.id}">やめる</button></div></div>`).join(''));
-}
-
-/* ----- あとで ----- */
-function renderBox() {
-  const kind = addKind();
-  const can = kind !== null;
-  $('box-note').hidden = can || state.box.length === 0;
-  $('box-note').textContent = '今日の分を全部終えると、ここから「おまけ」として出せます。';
-  $('box-list').innerHTML = state.box.length === 0
-    ? '<li class="empty">いまは何も入っていません。</li>'
-    : state.box.map((x) =>
-      `<li><span class="box-name">${esc(x.name)}</span>` +
-      (can ? `<button class="add-btn" data-pick="${x.id}">今日やる</button>` : '') +
-      `<button class="icon-btn" data-drop="${x.id}" aria-label="${esc(x.name)}を消す">×</button></li>`).join('');
 }
 
 /* ----- 記録 ----- */
@@ -384,17 +361,6 @@ function undoTask(id) {
   save();
   lastChange = performance.now();
   renderHome();
-}
-
-// あとでやる箱から今日に出す
-function pickFromBox(id) {
-  const kind = addKind();
-  const i = state.box.findIndex((x) => x.id === id);
-  if (i < 0 || !kind) return;
-  const [x] = state.box.splice(i, 1);
-  addToday(x.name, kind);
-  save();
-  show('screen-home');
 }
 
 /* =========================================================
@@ -613,23 +579,20 @@ $('screen-home').addEventListener('click', (e) => {
   if (!b || guarded()) return;
   if (b.dataset.done) completeTask(b.dataset.done);
   else if (b.dataset.undo) undoTask(b.dataset.undo);
-  else if (b.dataset.pick) pickFromBox(b.dataset.pick);
-  else if (b.dataset.later) {
+  else if (b.dataset.drop) {
     const day = today();
-    const i = day.items.findIndex((x) => x.id === b.dataset.later && !x.done);
+    const i = day.items.findIndex((x) => x.id === b.dataset.drop && !x.done);
     if (i < 0) return;
-    const [it] = day.items.splice(i, 1);
-    state.box.push({ id: newId(), name: it.name });
+    day.items.splice(i, 1);
     save();
     renderHome();
-    toast('「あとで」に入れました');
+    toast('今日の画面から外しました');
   } else if (b.dataset.left) {
     const kind = addKind();
     const i = state.leftovers.findIndex((x) => x.id === b.dataset.id);
     if (i < 0 || (b.dataset.left === 'today' && !kind)) return;
     const [x] = state.leftovers.splice(i, 1);
     if (b.dataset.left === 'today') addToday(x.name, kind);
-    if (b.dataset.left === 'box') state.box.push(x);
     save();
     renderHome();
   }
@@ -661,25 +624,6 @@ $('bonus-form').addEventListener('submit', (e) => {
   addToday(name, 'bonus');
   save();
   renderHome();
-});
-
-$('box-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const name = takeName($('box-input'));
-  if (!name) return;
-  state.box.push({ id: newId(), name });
-  save();
-  renderBox();
-});
-$('box-list').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.pick) { pickFromBox(b.dataset.pick); return; }
-  const x = state.box.find((y) => y.id === b.dataset.drop);
-  if (!x || !confirm(`「${x.name}」を消しますか？`)) return;
-  state.box = state.box.filter((y) => y !== x);
-  save();
-  renderBox();
 });
 
 $('cal-prev').addEventListener('click', () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); });
@@ -735,7 +679,7 @@ $('import-file').addEventListener('change', (e) => {
   if (file) importBackup(file);
 });
 $('btn-clear').addEventListener('click', () => {
-  if (!confirm(`毎日やること・あとでやる・記録をすべて消します。元に戻せません。\n${syncOn() ? 'GitHub に自動保存している内容も消えます。\n' : ''}（先に「記録を書き出す」でバックアップできます）\nよろしいですか？`)) return;
+  if (!confirm(`毎日やることと記録をすべて消します。元に戻せません。\n${syncOn() ? 'GitHub に自動保存している内容も消えます。\n' : ''}（先に「記録を書き出す」でバックアップできます）\nよろしいですか？`)) return;
   localStorage.removeItem(KEY);
   state = normalizeState(null);
   if (syncOn()) { saveSync({ replace: true }); syncNow(); }
