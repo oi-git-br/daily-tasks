@@ -14,6 +14,7 @@
   <!-- 今日 -->
   <section id="screen-home" class="screen">
     <p id="home-date" class="date"></p>
+    <button id="sync-warn" class="sync-warn" hidden>自動保存が止まっています。押して確かめる</button>
 
     <div id="leftovers" class="card" hidden></div>
 
@@ -56,6 +57,15 @@
       </div>
       <div id="home-week" class="week-dots"></div>
       <p id="home-next" class="next-goal" hidden></p>
+    </div>
+
+    <div id="sync-card" class="card" hidden>
+      <p class="sync-card-title">記録を自動で保存しますか？</p>
+      <p class="sync-card-note">トレーニングと同じ非公開の場所に保存します。スマホのデータが消えても元に戻せます。</p>
+      <div class="add-btns">
+        <button class="add-btn sync-share sync-start">始める</button>
+        <button id="sync-later" class="add-btn sub">あとで</button>
+      </div>
     </div>
   </section>
 
@@ -127,6 +137,24 @@
       <label class="row"><span>振動</span><input type="checkbox" id="set-vibrate" class="switch"></label>
     </div>
 
+    <h2 class="section" id="sync-block">自動保存</h2>
+    <div class="card sync-box">
+      <p class="sync-lead">変えるたびに、内容を GitHub の非公開の保管場所に保存します。スマホのデータが消えても、もう一度始めれば戻ります。</p>
+      <div id="sync-off">
+        <button id="sync-share" class="add-btn sync-share sync-start">トレーニングと同じ合言葉で始める</button>
+        <form id="sync-form" class="inline-form" autocomplete="off">
+          <input id="sync-token" class="text-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="合言葉（トークン）" aria-label="GitHub の合言葉（トークン）">
+          <button class="add-btn sync-start" type="submit">始める</button>
+        </form>
+      </div>
+      <div id="sync-on" hidden>
+        <p id="sync-status" class="sync-status"></p>
+        <div class="row"><button id="sync-now" class="text-btn">今すぐ保存する</button></div>
+        <div class="row"><button id="sync-stop" class="text-btn danger">自動保存をやめる</button></div>
+      </div>
+      <p id="sync-msg" class="sync-msg" aria-live="polite"></p>
+    </div>
+
     <h2 class="section">データ</h2>
     <div class="card list">
       <div class="row"><button id="btn-export" class="text-btn">記録を書き出す（バックアップ）</button></div>
@@ -134,7 +162,7 @@
       <div class="row"><button id="btn-clear" class="text-btn danger">すべて消す</button></div>
     </div>
     <input type="file" id="import-file" accept="application/json,.json" hidden>
-    <p class="note">内容はこのスマホの中だけに保存されています。機種変更の前には書き出しておいてください。</p>
+    <p class="note">内容はこのスマホの中と、自動保存を始めた場合は GitHub の非公開の保管場所だけにあります。</p>
   </section>
 
   <!-- お祝い -->
@@ -173,5 +201,6 @@
   </nav>
 
   <script src="app.js"></script>
+  <script src="sync.js"></script>
 </body>
 </html>

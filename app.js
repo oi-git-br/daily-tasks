@@ -48,12 +48,13 @@ function cleanItem(x) {
 const cleanItems = (list) => (Array.isArray(list) ? list.map(cleanItem).filter(Boolean) : []);
 
 function normalizeState(o) {
-  const s = { daily: [], box: [], leftovers: [], days: {}, totalSeen: 0, settings: { sound: true, vibrate: true } };
+  const s = { daily: [], box: [], leftovers: [], days: {}, totalSeen: 0, updatedAt: '', settings: { sound: true, vibrate: true } };
   if (!o || typeof o !== 'object') return s;
   s.daily = cleanItems(o.daily).slice(0, MAX);
   s.box = cleanItems(o.box);
   s.leftovers = cleanItems(o.leftovers);
   s.totalSeen = Math.max(0, Number(o.totalSeen) || 0);
+  s.updatedAt = typeof o.updatedAt === 'string' ? o.updatedAt : '';
   for (const k of ['sound', 'vibrate']) if (o.settings && typeof o.settings[k] === 'boolean') s.settings[k] = o.settings[k];
   for (const [key, day] of Object.entries(o.days && typeof o.days === 'object' ? o.days : {})) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !day || !Array.isArray(day.items)) continue;
@@ -73,12 +74,16 @@ function normalizeState(o) {
 function loadState() {
   try { return normalizeState(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return normalizeState(null); }
 }
-function save() {
+// touch: false … 開いただけなど、本人が変えたのではないとき（新しい内容とみなさない）
+function save({ touch = true } = {}) {
+  if (touch) state.updatedAt = new Date().toISOString();
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     toast('保存できませんでした。スマホの空き容量を確かめてください');
+    return;
   }
+  if (touch) syncSoon(); // 自動保存（sync.js）
 }
 let state = loadState();
 
@@ -109,7 +114,7 @@ function today() {
       }
     }
     state.days[key] = { items: state.daily.map((d) => ({ ...d, kind: 'daily', done: false })), cel: [] };
-    save();
+    save({ touch: false });
   }
   return state.days[key];
 }
@@ -590,7 +595,7 @@ async function importBackup(file) {
   }
   const next = normalizeState(data.state);
   const n = Object.values(next.days).filter((d) => doneCount(d) > 0).length;
-  if (!confirm(`${n}日分の記録を読み込みます。\n今このスマホにある内容は、読み込んだ内容に置きかわります。よろしいですか？`)) return;
+  if (!confirm(`${n}日分の記録を読み込みます。\n今このスマホにある内容は、読み込んだ内容に置きかわります。${syncOn() ? "\n（GitHub に自動保存している日は残し、合わせます）" : ""}よろしいですか？`)) return;
   state = next;
   save();
   render();
@@ -730,9 +735,10 @@ $('import-file').addEventListener('change', (e) => {
   if (file) importBackup(file);
 });
 $('btn-clear').addEventListener('click', () => {
-  if (!confirm('毎日やること・あとでやる・記録をすべて消します。元に戻せません。\n（先に「記録を書き出す」でバックアップできます）\nよろしいですか？')) return;
+  if (!confirm(`毎日やること・あとでやる・記録をすべて消します。元に戻せません。\n${syncOn() ? 'GitHub に自動保存している内容も消えます。\n' : ''}（先に「記録を書き出す」でバックアップできます）\nよろしいですか？`)) return;
   localStorage.removeItem(KEY);
   state = normalizeState(null);
+  if (syncOn()) { saveSync({ replace: true }); syncNow(); }
   show('screen-home');
 });
 

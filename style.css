@@ -423,3 +423,14 @@ h2.section + .card { margin-top: 8px; }
   .cel-card, .cel-medal .medal, .task.just { animation: none; }
   .toast { transition: none; }
 }
+
+/* ===== 自動保存 ===== */
+.sync-card-title { font-size: 17px; font-weight: 800; }
+.sync-card-note, .sync-lead { font-size: 14px; color: var(--muted); }
+#sync-share { width: 100%; margin-top: 14px; }
+.sync-status { margin-top: 10px; font-size: 16px; font-weight: 700; }
+.sync-box .row { min-height: 52px; padding: 4px 0; border-top: 1px solid var(--line); }
+.sync-box .row:first-of-type { margin-top: 10px; }
+.sync-msg { margin-top: 8px; font-size: 14px; color: #ffa8a8; }
+.sync-msg:empty { display: none; }
+.sync-warn { margin: 8px 0; padding: 10px 14px; border: 1px solid #ff8787; border-radius: 12px; color: #ffa8a8; font-size: 14px; font-weight: 700; text-align: left; }
