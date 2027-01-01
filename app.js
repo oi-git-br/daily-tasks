@@ -191,6 +191,22 @@ function render() {
 }
 
 /* ----- 今日 ----- */
+// 大きな輪：やることの数だけ区切り、終えた数だけ色をつける。fresh … いま終えたので、最後の1つを動かす
+function ringHTML(n, done, fresh) {
+  const r = 112;
+  const gap = n > 1 ? 9 : 0; // 区切りのすきま（度）
+  const at = (deg) => { const a = (deg - 90) * Math.PI / 180; return `${(130 + r * Math.cos(a)).toFixed(1)} ${(130 + r * Math.sin(a)).toFixed(1)}`; };
+  const seg = (i, cls) => {
+    const from = i * 360 / n + gap;
+    const to = (i + 1) * 360 / n - gap;
+    const mid = (from + to) / 2;
+    return `<path class="${cls}" pathLength="1" d="M${at(from)}A${r} ${r} 0 0 1 ${at(mid)}A${r} ${r} 0 0 1 ${at(to)}"/>`;
+  };
+  let html = '';
+  for (let i = 0; i < n; i++) html += seg(i, 'track');
+  for (let i = 0; i < done; i++) html += seg(i, fresh && i === done - 1 ? 'on just' : 'on');
+  return html;
+}
 function taskHTML(it, justId) {
   const cls = `task${it.done ? ' done' : ''}${it.id === justId ? ' just' : ''}`;
   const inner = `<span class="check">${CHECK_SVG}</span><span class="task-name">${esc(it.name)}</span>`;
@@ -218,8 +234,10 @@ function renderHome(justId) {
   $('home-date').textContent = dayLabel(now);
   $('intro').hidden = main.length > 0;
   $('today-head').hidden = main.length === 0;
-  $('today-title').textContent = `今日の${main.length}つ`;
-  $('today-count').innerHTML = `<b>${main.filter((x) => x.done).length}</b> / ${main.length}`;
+  const done = main.filter((x) => x.done).length;
+  $('today-ring').innerHTML = ringHTML(main.length, done, main.some((x) => x.done && x.id === justId));
+  $('today-title').textContent = full ? '完了！' : `あと${main.length - done}つ`;
+  $('today-count').textContent = full ? `${main.length}つ全部できました` : `${main.length}つのうち${done}つ完了`;
   $('task-list').innerHTML = main.map((x) => taskHTML(x, justId)).join('');
 
   // 足す欄：空きがあるときだけ。全部終えたあとは「おまけ」の欄だけにする

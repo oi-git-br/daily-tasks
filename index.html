@@ -21,7 +21,10 @@
 
   <!-- 今日 -->
   <section id="screen-home" class="screen">
-    <p id="home-date" class="date"></p>
+    <div class="home-head">
+      <p id="home-date" class="date"></p>
+      <p class="streak"><b id="home-streak">0</b>日連続</p>
+    </div>
     <button id="sync-warn" class="sync-warn" hidden>自動保存が止まっています。押して確かめる</button>
 
     <div id="leftovers" class="card" hidden></div>
@@ -32,8 +35,11 @@
     </div>
 
     <div id="today-head" class="today-head">
-      <h1 id="today-title"></h1>
-      <p id="today-count" class="today-count"></p>
+      <svg id="today-ring" class="ring" viewBox="0 0 260 260" aria-hidden="true"></svg>
+      <div class="ring-text">
+        <h1 id="today-title"></h1>
+        <p id="today-count" class="today-count"></p>
+      </div>
     </div>
     <div id="task-list" class="task-list"></div>
 
@@ -56,11 +62,7 @@
       </form>
     </div>
 
-    <div class="card">
-      <div class="week-head">
-        <h2>今週</h2>
-        <p class="streak"><b id="home-streak">0</b>日連続</p>
-      </div>
+    <div class="week">
       <div id="home-week" class="week-dots"></div>
       <p id="home-next" class="next-goal" hidden></p>
     </div>
