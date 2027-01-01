@@ -8,6 +8,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // 最初の表示から選んだ色にする（あとの切り替えは app.js の applyColors）
+    try {
+      const s = JSON.parse(localStorage.getItem('tasks.state')).settings;
+      if (s.bg) document.documentElement.dataset.bg = s.bg;
+      if (s.accent) document.documentElement.dataset.accent = s.accent;
+    } catch { /* まだ保存がなければ初めの色 */ }
+  </script>
 </head>
 <body>
 
@@ -116,6 +124,31 @@
       </form>
     </div>
     <p id="daily-msg" class="note" aria-live="polite">名前を押すと書き直せます。</p>
+
+    <h2 class="section">色</h2>
+    <div class="card list">
+      <fieldset class="color-row">
+        <legend>画面の色</legend>
+        <div class="colors">
+          <label><input type="radio" name="bg" value="black" style="--c:#121417">黒</label>
+          <label><input type="radio" name="bg" value="white" style="--c:#ffffff;--tick:#1f2328">白</label>
+          <label><input type="radio" name="bg" value="beige" style="--c:#f3e6cc;--tick:#1f2328">ベージュ</label>
+          <label><input type="radio" name="bg" value="sky" style="--c:#bfe2f7;--tick:#1f2328">水色</label>
+          <label><input type="radio" name="bg" value="pink" style="--c:#fbcfdb;--tick:#1f2328">ピンク</label>
+          <label><input type="radio" name="bg" value="mint" style="--c:#bfe8cf;--tick:#1f2328">ミント</label>
+        </div>
+      </fieldset>
+      <fieldset class="color-row">
+        <legend>ボタンの色</legend>
+        <div class="colors">
+          <label><input type="radio" name="accent" value="green" style="--c:#099268">緑</label>
+          <label><input type="radio" name="accent" value="blue" style="--c:#1c7ed6">青</label>
+          <label><input type="radio" name="accent" value="orange" style="--c:#d9480f">オレンジ</label>
+          <label><input type="radio" name="accent" value="pink" style="--c:#d6336c">ピンク</label>
+          <label><input type="radio" name="accent" value="purple" style="--c:#7048e8">紫</label>
+        </div>
+      </fieldset>
+    </div>
 
     <h2 class="section">合図</h2>
     <div class="card list">

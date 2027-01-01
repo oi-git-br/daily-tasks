@@ -9,6 +9,11 @@ const NAME_MAX = 40;
 const TAP_GUARD_MS = 700;   // 画面が変わった直後の押し間違いを防ぐ
 const STREAK_GOALS = [3, 7, 14, 30, 50, 100, 300, 1000];
 const TOTAL_GOALS = [10, 50, 100, 300, 500, 1000, 3000, 5000, 10000];
+// 設定で選べる色（中身は style.css。先頭が初めの色）
+const COLORS = {
+  bg: ['black', 'white', 'beige', 'sky', 'pink', 'mint'],
+  accent: ['green', 'blue', 'orange', 'pink', 'purple'],
+};
 const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
@@ -48,13 +53,14 @@ function cleanItem(x) {
 const cleanItems = (list) => (Array.isArray(list) ? list.map(cleanItem).filter(Boolean) : []);
 
 function normalizeState(o) {
-  const s = { daily: [], leftovers: [], days: {}, totalSeen: 0, updatedAt: '', settings: { sound: true, vibrate: true } };
+  const s = { daily: [], leftovers: [], days: {}, totalSeen: 0, updatedAt: '', settings: { sound: true, vibrate: true, bg: COLORS.bg[0], accent: COLORS.accent[0] } };
   if (!o || typeof o !== 'object') return s;
   s.daily = cleanItems(o.daily).slice(0, MAX);
   s.leftovers = [...cleanItems(o.leftovers), ...cleanItems(o.box)];
   s.totalSeen = Math.max(0, Number(o.totalSeen) || 0);
   s.updatedAt = typeof o.updatedAt === 'string' ? o.updatedAt : '';
   for (const k of ['sound', 'vibrate']) if (o.settings && typeof o.settings[k] === 'boolean') s.settings[k] = o.settings[k];
+  for (const k of Object.keys(COLORS)) if (o.settings && COLORS[k].includes(o.settings[k])) s.settings[k] = o.settings[k];
   for (const [key, day] of Object.entries(o.days && typeof o.days === 'object' ? o.days : {})) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !day || !Array.isArray(day.items)) continue;
     const items = [];
@@ -169,7 +175,14 @@ function show(id) {
   window.scrollTo(0, 0);
   render();
 }
+function applyColors() {
+  const root = document.documentElement;
+  for (const k of Object.keys(COLORS)) root.dataset[k] = state.settings[k];
+  // スマホの上の帯も同じ色にする
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
+}
 function render() {
+  applyColors();
   const active = document.querySelector('.screen.active');
   if (!active) return;
   if (active.id === 'screen-home') renderHome();
@@ -299,6 +312,7 @@ function renderSettings() {
   $('daily-form').hidden = state.daily.length >= MAX;
   $('set-sound').checked = state.settings.sound;
   $('set-vibrate').checked = state.settings.vibrate;
+  for (const k of Object.keys(COLORS)) document.querySelector(`input[name="${k}"][value="${state.settings[k]}"]`).checked = true;
 }
 
 /* =========================================================
@@ -671,6 +685,9 @@ $('daily-list').addEventListener('click', (e) => {
 });
 $('set-sound').addEventListener('change', (e) => { state.settings.sound = e.target.checked; save(); if (e.target.checked) signal('ok'); });
 $('set-vibrate').addEventListener('change', (e) => { state.settings.vibrate = e.target.checked; save(); if (e.target.checked && navigator.vibrate) navigator.vibrate(120); });
+for (const k of Object.keys(COLORS)) {
+  document.querySelectorAll(`input[name="${k}"]`).forEach((el) => el.addEventListener('change', () => { state.settings[k] = el.value; save(); applyColors(); }));
+}
 $('btn-export').addEventListener('click', exportBackup);
 $('btn-import').addEventListener('click', () => $('import-file').click());
 $('import-file').addEventListener('change', (e) => {
